@@ -8,7 +8,8 @@
 *pattern* in the shared mounts, and a short *fill-in* in the project's own
 mounts. A one-line-per-rule *digest* is loaded in full every session, a
 *manifest* lists every mount and spec file, and a script fails when any of
-them drift apart.
+them drift apart. When a shared pattern moves, the owner says `update agent`
+and the project's own level is brought back in line with it.
 
 **What this document is.** The rule for how a conforming project lays out
 its agentic documents: the two levels, the digest, the manifest, and the
@@ -25,7 +26,8 @@ rules in view. The check stops the drift from coming back.
 
 **What you will find.** §1 the mount layout. §2 the two-level rule and the
 `Fills in` line. §3 the digest. §4 the manifest. §5 the check. §6 what a
-project's own files state.
+project's own files state. §7 `update agent`: bringing the project's level
+up to date when a shared pattern has moved.
 
 **Who it is for.** Whoever sets up a conforming project's agentic
 documents, and whoever adds a rule to them.
@@ -53,6 +55,7 @@ graph TD
     P3 -->|"Fills in:"| F2
     F1 -->|"load in full"| F2
     CHECK["the spec-tree check"] -.->|"links, fills-in lines,<br/>digest, manifest"| LOCAL
+    UPD["update agent (§7)"] -.->|"pull what moved,<br/>re-derive the local level"| LOCAL
 
     classDef here fill:#1565C0,color:#fff,stroke:#111,stroke-width:2px;
     class CHECK here;
@@ -157,9 +160,68 @@ first time. Running it is part of finishing a change.
 
 | File | States |
 |---|---|
-| Session entry (`CLAUDE.md`) | what the project is, an instruction to load the digest, the reading order, and a pointer to the checklist. A map, not a manual |
+| Session entry (`CLAUDE.md`) | what the project is, an instruction to load the digest, the reading order, a pointer to the checklist, and the orders of every owner command a pattern defines (`implement`, AgentConduct §4.1; `update agent`, §7) with the project's own tools named. A map, not a manual |
 | `AgenticManifest.md` | the mounts and spec files (§4) |
 | `digest.md` | the rules, one line each (§3) |
 | each fill-in | its choices, names and exceptions (§2) |
 
 It does not state what a shared document already states.
+
+## 7. `update agent` — when a shared pattern has moved
+
+**The trigger.** The owner says `update agent`. It is an owner command, like
+`implement` (AgentConduct §4.1): the request itself is the permission, and
+the project's session entry states it as orders, naming its own tools,
+because an agent follows what it loads every session and not a rule two
+links away. The typical moment is a tree status showing a shared mount
+behind its remote: another project changed a pattern, and this project's
+fill-ins, digest and orders were written against the old one.
+
+**What it does, in this order.**
+
+1. **Find what moved.** Ask the project's tree tool which shared mounts
+   (`.agent/.distant/`, read-only) are behind their remote, and say which.
+   None behind, and the last run's check clean: say so, and stop.
+2. **Bring them up.** Fast-forward only those mounts to their remote, with
+   the project's tree tool. Never edit a shared mount, never merge into it,
+   never push it. A mount that cannot fast-forward (it holds local edits or
+   commits) is reported and left as it is: the owner decides.
+3. **Read what changed.** For each mount that moved, the diff between the
+   old and the new commit, file by file. That diff, and only that, is the
+   work: a pattern that did not move needs nothing.
+4. **Re-derive the project's level.** For every changed pattern, follow the
+   spec tree down to the local files it reaches:
+   - each fill-in whose `*Fills in:*` line names it: a choice the new
+     pattern leaves open, a name it now asks the project to state, a rule
+     the fill-in restated and must now drop;
+   - every digest line citing it: reworded, added or removed, so the digest
+     again holds every MUST and NEVER (§3);
+   - the session entry's orders for owner commands (§6): a new order, or a
+     changed one, written with the project's own tools named;
+   - the manifest: a spec file added to or removed from a shared mount
+     (§4).
+5. **Ask, never invent.** A choice the new pattern leaves to the project is
+   asked of the owner before it is written, as the open decisions of a
+   ticket are (AgentConduct §4.1 step 2). A recommendation is never the
+   answer.
+6. **Check.** Run the spec-tree check (§5) and the project's own gates. A
+   local document that now contradicts a pattern is a failure, not a note.
+7. **Report and hand over.** For each mount: the commits it moved by, in one
+   line each. For each local file: what changed and which pattern change
+   caused it. The decisions asked and their answers. Then one commit
+   message for the project's local repositories (AgentConduct §2). The
+   shared mounts have nothing to commit: they only moved forward.
+
+**What it never does.** It never edits a shared mount: a pattern found
+wrong is reported, and the change goes to the shared repository, never into
+a local copy of it. It never changes the product's code: a pattern that asks
+for a code change becomes a ticket. It never releases: re-deriving the
+agentic level changes no command of the product, so it needs no version
+(Versioning §3), unless the owner asks for one. It never commits or pushes
+unless the owner asks (AgentConduct §1).
+
+**The first time.** A project whose session entry does not state the
+`update agent` orders yet cannot obey them. The first run is the owner
+saying `update agent (SpecTree §7)`: the agent reads this section, and the
+first local change it makes is writing these orders into the session entry,
+with the project's tools named.

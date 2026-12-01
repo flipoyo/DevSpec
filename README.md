@@ -23,7 +23,9 @@ repositories beside this one: `.ticketing` at `.agent/.distant/ticket` and
 - **`Versioning.md`** — how a project numbers what it releases: the choice of
   scheme, the two numbers, who bumps what, in which order.
 - **`SpecTree.md`** — the mount layout, the `Fills in` line, the digest, the
-  manifest and the check that keeps them honest.
+  manifest and the check that keeps them honest; and `update agent` (§7), the
+  owner command that brings a project's own level up to date when a shared
+  pattern has moved.
 - **`AGENT.md`** — a template roster of parallel-agent roles (Orchestration,
   Dev, CI/CD, Editing, Maths, Scientific editing). Copy it to a consuming
   project's own spec mount and narrow it to that project's real scope.
