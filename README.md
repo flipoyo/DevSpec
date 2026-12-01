@@ -30,7 +30,8 @@ repositories beside this one: `.ticketing` at `.agent/.distant/ticket` and
 - **`AgentConduct.md`** — the checklist shape, commit-message rule,
   attribution, and the worker/orchestrator pair rule every conforming
   project shares, with what a project must state, as orders, for it to
-  bind (the owner's request is the trigger) and how to gate it.
+  bind (the owner's request is the trigger), how to gate it, and how
+  several workers implement one ticket in parallel, under one orchestrator.
 - **`AgentDataContract.md`** — whose data an agent's work belongs to, what
   an agentProvider may do with it, and — the part to read first — exactly
   what a document like this one can and cannot deliver on its own.

@@ -25,7 +25,8 @@ project-specific half. §3 attribution: crediting AI assistance without
 co-signing it. §4 the pair rule: implementing a ticket takes a worker and
 an independent orchestrator, and why that split is the same one §1.3
 already draws for a version bump; §4.1 what a project must state, as
-orders, for the rule to bind, and §4.2 how to gate it.
+orders, for the rule to bind, §4.2 how to gate it, and §4.3 how several
+workers implement one ticket in parallel, under one orchestrator.
 
 **Who it is for.** Anyone — human or agent — finishing a change in a
 project that declares conformity to DevSpecs. A project's own `CLAUDE.md`
@@ -43,7 +44,7 @@ graph TD
     AC --> CL["§1 checklist shape"]
     AC --> CM["§2 commit-message rule"]
     AC --> AT["§3 attribution"]
-    AC --> PR["§4 pair rule<br/>§4.1 trigger and orders · §4.2 gate"]
+    AC --> PR["§4 pair rule<br/>§4.1 trigger and orders · §4.2 gate<br/>§4.3 parallel workers"]
     STYLE["DOCSTYLE.md"] -->|"the finishing-report bar,<br/>the same discipline applied to prose"| AC
 
     classDef here fill:#1565C0,color:#fff,stroke:#111,stroke-width:2px;
@@ -238,6 +239,10 @@ description of what implementing involves:
    the same orchestrator quotes again, until nothing blocking is left.
 5. **The end.** Only then is the ticket closed and the commit message (§2)
    delivered.
+6. **The lanes.** When a ticket splits its work into lanes (§4.3), the
+   session the owner talks to launches one worker per lane, in parallel,
+   each isolated in its own working copy, and one orchestrator for the
+   whole ticket. It never merges a lane the orchestrator has not passed.
 
 **Why orders.** A coding harness usually carries its own instruction, given
 as an order, not to launch other agents unless the user explicitly asks. A
@@ -259,3 +264,51 @@ Such a gate **cannot prove** that the two agents were really separate: one
 agent can write a record that names two roles. It turns "forgot" into
 "refused" and nothing more. A project must not claim more for it (see
 *What this is not*, above).
+
+### 4.3 Several workers in parallel
+
+**One ticket may be implemented by several workers at once, under one
+orchestrator.** It is worth it when the work splits into lanes that touch
+different files, and it is the default for a ticket that names its lanes.
+It is never worth it when two lanes would edit the same file: they then wait
+for each other anyway, and the merge undoes the time saved.
+
+| Role | Holds | Never |
+|---|---|---|
+| **Lead**, the session the owner talks to | Asks the owner's decisions (§4.1 step 2); launches the workers and the orchestrator; hands each worker its lane and the frozen interfaces; relays every defect to the worker that owns it; merges a lane once the orchestrator passes it | Writes a lane's code while that lane has a worker; scores; releases; records |
+| **Worker**, one per lane | Implements its lane, in its own isolated working copy (a branch or a worktree), on the files the lane owns; codes against a frozen interface with a stub when the lane it depends on is not merged yet | Touches another lane's files, the version files, the CHANGELOG's version heading, or the ticket; releases; records; scores |
+| **Orchestrator**, one for the ticket | Freezes the interfaces the lanes share, before any lane starts; quotes each lane on its own, then the merged whole at each gate; writes one record per lane; makes the release call (§1.3) once, for the merged whole; archives | Implements; is any of the workers |
+
+**The order.**
+
+1. **Freeze first.** The interfaces two lanes share (a data format, a record
+   type, a function's signature) are written in the project's spec by the
+   orchestrator before any worker starts. A lane that needs no shared
+   interface may start at once.
+2. **Run the lanes.** The lead launches every ready worker in one go, so
+   they run at the same time. A lane waiting for another's code does not
+   wait: it uses the frozen interface and a stub, swapped at the merge.
+3. **Quote each lane.** The orchestrator quotes a lane as soon as it is
+   done; its defects go back to that lane's worker; the same orchestrator
+   quotes again (§4.1 step 4), lane by lane.
+4. **Gate the whole.** When the lanes of a wave are passed, the lead merges
+   them and the orchestrator quotes the merged result: the checks run once
+   on it, the files several lanes add to are reconciled, and the release
+   call is made for the whole (§1.3), never per lane.
+5. **Close.** As §4.1 step 5, once, for the ticket.
+
+**Why one orchestrator, not one per lane.** The release call and the
+record are about what the ticket did to the project, and only the merged
+whole shows that. Several orchestrators would each judge a part and none
+the result: the same split §4 refuses between the record and the version.
+
+**Why isolation.** Two workers in one working copy see each other's
+half-done edits, and a failing check cannot be traced to a lane. Each lane
+in its own copy keeps every check and every quote about one lane.
+
+**What a project states.** Its own session file names the harness tool and
+option that launch a worker in its own working copy, and says that the lead
+launches the ready lanes at once (§4.1 step 6). A ticket that wants lanes
+lists them with the files each owns, the interfaces to freeze, and the
+waves; TICKETLIFECYCLE's roadmap (§8) is how lanes are tracked when they
+span several tickets.
