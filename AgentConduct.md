@@ -310,5 +310,6 @@ in its own copy keeps every check and every quote about one lane.
 option that launch a worker in its own working copy, and says that the lead
 launches the ready lanes at once (§4.1 step 6). A ticket that wants lanes
 lists them with the files each owns, the interfaces to freeze, and the
-waves; TICKETLIFECYCLE's roadmap (§8) is how lanes are tracked when they
-span several tickets.
+waves. These lanes are temporary workers of one run; they are not the
+roadmap of TICKETLIFECYCLE §8, which coordinates people across several
+tickets and is a different document.
