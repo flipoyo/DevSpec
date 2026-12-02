@@ -9,7 +9,8 @@
 mounts. A one-line-per-rule *digest* is loaded in full every session, a
 *manifest* lists every mount and spec file, and a script fails when any of
 them drift apart. When a shared pattern moves, the owner says `update agent`
-and the project's own level is brought back in line with it.
+and the project's own level is brought back in line with it. Every owner
+command is listed by `pixi run agentic --help`.
 
 **What this document is.** The rule for how a conforming project lays out
 its agentic documents: the two levels, the digest, the manifest, and the
@@ -27,7 +28,8 @@ rules in view. The check stops the drift from coming back.
 **What you will find.** §1 the mount layout. §2 the two-level rule and the
 `Fills in` line. §3 the digest. §4 the manifest. §5 the check. §6 what a
 project's own files state. §7 `update agent`: bringing the project's level
-up to date when a shared pattern has moved.
+up to date when a shared pattern has moved. §8 the owner commands, and
+`pixi run agentic --help` that lists them.
 
 **Who it is for.** Whoever sets up a conforming project's agentic
 documents, and whoever adds a rule to them.
@@ -56,6 +58,7 @@ graph TD
     F1 -->|"load in full"| F2
     CHECK["the spec-tree check"] -.->|"links, fills-in lines,<br/>digest, manifest"| LOCAL
     UPD["update agent (§7)"] -.->|"pull what moved,<br/>re-derive the local level"| LOCAL
+    HELP["pixi run agentic --help (§8)"] -.->|"lists the owner commands"| F1
 
     classDef here fill:#1565C0,color:#fff,stroke:#111,stroke-width:2px;
     class CHECK here;
@@ -152,6 +155,9 @@ repository's prose.
 5. **Fills in.** Every `*Fills in:*` line names a file that exists on the
    shared side, and every local spec in the manifest either carries one or
    is `standalone`.
+6. **Owner commands.** `pixi run agentic --help` lists the commands of §8,
+   and every command it lists has its orders in the session entry, and the
+   reverse.
 
 A check that is not run drifts, and drift is how the copies came back the
 first time. Running it is part of finishing a change.
@@ -160,7 +166,7 @@ first time. Running it is part of finishing a change.
 
 | File | States |
 |---|---|
-| Session entry (`CLAUDE.md`) | what the project is, an instruction to load the digest, the reading order, a pointer to the checklist, and the orders of every owner command a pattern defines (`implement`, AgentConduct §4.1; `update agent`, §7) with the project's own tools named. A map, not a manual |
+| Session entry (`CLAUDE.md`) | what the project is, an instruction to load the digest, the reading order, a pointer to the checklist, and the orders of every owner command a pattern defines (`implement`, AgentConduct §4.1; `update agent`, §7; `transfer ticket`, AgentConduct §4.4; `write DevPlanTicket` and `plan`, TICKETLIFECYCLE §9) with the project's own tools named. A map, not a manual |
 | `AgenticManifest.md` | the mounts and spec files (§4) |
 | `digest.md` | the rules, one line each (§3) |
 | each fill-in | its choices, names and exceptions (§2) |
@@ -225,3 +231,31 @@ unless the owner asks (AgentConduct §1).
 saying `update agent (SpecTree §7)`: the agent reads this section, and the
 first local change it makes is writing these orders into the session entry,
 with the project's tools named.
+
+## 8. The owner commands, and where to find them
+
+**Every conforming project answers `pixi run agentic --help`.** It prints
+the owner commands an agent obeys in this project, one per line: the
+command as the owner types it, what it does in a few words, and the section
+that defines it. It lists at least:
+
+| Command | Does | Defined in |
+|---|---|---|
+| `implement <ticket>` | a worker implements the ticket, an orchestrator quotes it and makes the release call | AgentConduct §4.1 |
+| `update agent` | pulls the shared mounts that moved and re-derives the project level from them | §7 |
+| `transfer ticket` | carries the tickets of `DevTickets/dependencies/` to the Operating Spaces they name | AgentConduct §4.4 |
+| `write DevPlanTicket <object>` | writes a plan cut into lanes for parallel workers, and archives the object it came from | TICKETLIFECYCLE §9.1 |
+| `plan <goal>` | writes the roadmap of a goal for people holding ORX and DEV1, DEV2, … | TICKETLIFECYCLE §9.2 |
+
+A project adds its own commands below them, never instead of them.
+
+**Why.** The orders of each command live in the session entry (§6), where
+an agent reads them; the owner, who types the commands, needs the list
+without opening that file. One task that prints it is the same in every
+project, so the owner never has to remember which project knows which
+command.
+
+**What it is not.** It prints; it runs nothing. The commands are said to
+the agent in the session, and the orders in the session entry are what
+binds it. The list and the orders must agree: a command in one and not the
+other is a failure of the check (§5), and is fixed in the same change.

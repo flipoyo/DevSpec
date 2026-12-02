@@ -26,7 +26,9 @@ co-signing it. §4 the pair rule: implementing a ticket takes a worker and
 an independent orchestrator, and why that split is the same one §1.3
 already draws for a version bump; §4.1 what a project must state, as
 orders, for the rule to bind, §4.2 how to gate it, and §4.3 how several
-workers implement one ticket in parallel, under one orchestrator.
+workers implement one ticket in parallel, under one orchestrator, and §4.4
+the boundary of an Operating Space: an agent never writes into another one,
+and `transfer ticket` is the one exception.
 
 **Who it is for.** Anyone — human or agent — finishing a change in a
 project that declares conformity to DevSpecs. A project's own `CLAUDE.md`
@@ -44,7 +46,7 @@ graph TD
     AC --> CL["§1 checklist shape"]
     AC --> CM["§2 commit-message rule"]
     AC --> AT["§3 attribution"]
-    AC --> PR["§4 pair rule<br/>§4.1 trigger and orders · §4.2 gate<br/>§4.3 parallel workers"]
+    AC --> PR["§4 pair rule<br/>§4.1 trigger and orders · §4.2 gate<br/>§4.3 parallel workers · §4.4 one Operating Space,<br/>transfer ticket"]
     STYLE["DOCSTYLE.md"] -->|"the finishing-report bar,<br/>the same discipline applied to prose"| AC
 
     classDef here fill:#1565C0,color:#fff,stroke:#111,stroke-width:2px;
@@ -123,6 +125,12 @@ Three lines at most.**
   [DOCSTYLE.md](../documentation/DOCSTYLE.md) §5, which exempts commit messages generally —
   here they are not exempt. The reader is somebody scanning `git log`
   months later, not somebody holding the diff.
+- **No quote character.** The message holds no apostrophe (`'`), no
+  double quote (`"`), no backtick and no `$`. The owner commits it from a
+  shell, where each of them ends or opens a quoted string and breaks the
+  command. Write `the version of the file`, not `the file's version`;
+  `do not`, not `don't`; no quoted words. An agent proposing a message
+  checks it for these characters before it delivers it.
 - **Three lines at most.** The whole message, not three paragraphs and not
   a subject line plus three. No bullet lists, no file inventories, no
   ticket numbers: the diff already says which files moved, and an archived
@@ -243,6 +251,13 @@ description of what implementing involves:
    session the owner talks to launches one worker per lane, in parallel,
    each isolated in its own working copy, and one orchestrator for the
    whole ticket. It never merges a lane the orchestrator has not passed.
+7. **One Operating Space.** Nobody, neither the lead nor a worker nor the
+   orchestrator, writes outside the Operating Space it was launched in
+   (§4.4). Work another Operating Space must do becomes a ticket in the
+   `dependencies/` folder of this one, and nothing else. A launch prompt
+   repeats this to every worker and to the orchestrator. Only the owner
+   command `transfer ticket` carries such a ticket over, never an
+   `implement` run.
 
 **Why orders.** A coding harness usually carries its own instruction, given
 as an order, not to launch other agents unless the user explicitly asks. A
@@ -310,6 +325,66 @@ in its own copy keeps every check and every quote about one lane.
 option that launch a worker in its own working copy, and says that the lead
 launches the ready lanes at once (§4.1 step 6). A ticket that wants lanes
 lists them with the files each owns, the interfaces to freeze, and the
-waves. These lanes are temporary workers of one run; they are not the
+waves; the owner command `write DevPlanTicket` writes every plan that way
+(TICKETLIFECYCLE §9.1). These lanes are temporary workers of one run; they are not the
 roadmap of TICKETLIFECYCLE §8, which coordinates people across several
 tickets and is a different document.
+
+### 4.4 One Operating Space, never two
+
+**An agent writes only inside the Operating Space (OSp) it was launched
+in.** A ticket implemented in OSp1 may need a change that belongs to OSp2: a
+script, a spec, a ticket of OSp2. The agent does not make it, and does not
+write a ticket into the `DevTickets/` of OSp2 either: OSp2 has its own
+owner, its own ranks and its own roadmap, and a ticket that appears there
+unannounced breaks all three. Reading OSp2 to understand the need is
+allowed; writing is not.
+
+**What the agent does instead.** It writes a short ticket for OSp2 in its
+own tree, `DevTickets/dependencies/<OSp2-name>/<name>.md`
+(TICKETLIFECYCLE §1.2), names it in its report, and, when its own ticket
+cannot finish without the answer, marks that ticket as waiting for it. The
+ticket stays there until the owner says `transfer ticket`.
+
+**The orchestrator checks it.** A diff that touches a path outside the
+Operating Space is a blocking defect, whatever its content.
+
+**Why.** A worker that writes into a neighbour Operating Space is right
+about the need and wrong about the place: the neighbour cannot see who
+asked, why, or what it blocks, and two Operating Spaces change at once with
+no decision taken on either side. Keeping the request where it was made
+leaves the record there, and lets the owner decide when it crosses.
+
+#### `transfer ticket` — the one exception
+
+**The trigger.** The owner says `transfer ticket`, optionally naming a
+ticket or a target Operating Space. It is an owner command, like
+`implement` (§4.1): the request is the permission, and the project's
+session entry states it as orders, with its own tools named. It is the only
+time an agent writes in another Operating Space, and it is never part of an
+`implement` run: no worker, lead or orchestrator transfers a ticket.
+
+**What it does, in this order.**
+
+1. **List what waits.** Every file under `DevTickets/dependencies/`, or the
+   ones the owner named. None: say so and stop.
+2. **Find each target.** The subfolder names the receiving Operating Space.
+   Its path, and where its own `DevTickets/` sits (TICKETLIFECYCLE §1.1),
+   are read from that Operating Space, never guessed from the folder name.
+   A target that cannot be found for certain is asked of the owner.
+3. **Copy, and only that.** Each ticket is copied, unchanged, to the
+   `DevTickets/shortTickets/<name>.md` of its target. A file of that name
+   already there stops the transfer of that ticket and is asked of the
+   owner. Nothing else is written on the receiving side: no plan, no rank,
+   no spec, no roadmap, no commit. The receiving side turns it into plans
+   on its own owner's word (TICKETLIFECYCLE §6.1).
+4. **Close it on the sending side.** The original gets one last line saying
+   where it went and on which date, then moves to
+   `DevTickets/archive/.closedUserTicket/<YYYYMMDD>_<name>.md`
+   (TICKETLIFECYCLE §6). An empty `dependencies/<OSp2-name>/` is removed.
+5. **Report.** Each ticket, where it came from and where it went; the
+   questions asked and their answers; one commit message (§2), used
+   unchanged in the repositories of both sides, starting with the name and
+   version of the sending project. No version bump, no commit, no push
+   unless the owner asks: moving a ticket changes no command of either
+   product.
