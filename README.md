@@ -33,7 +33,13 @@ repositories beside this one: `.ticketing` at `.agent/.distant/ticket` and
   attribution, and the worker/orchestrator pair rule every conforming
   project shares, with what a project must state, as orders, for it to
   bind (the owner's request is the trigger), how to gate it, and how
-  several workers implement one ticket in parallel, under one orchestrator.
+  several workers implement one ticket in parallel, under one orchestrator,
+  and the guard that keeps their working copies out of every commit.
+- **`scripts/tree_integrity.py`** — the integrity guard of `AgentConduct.md`
+  §4.5: refuses a commit that would carry a stray repository (a worker's
+  working copy, recorded as a gitlink). Run it from a repository's root;
+  `--install-hook` makes it a `pre-commit` hook, `--rev HEAD` audits a tip in
+  CI. Standard library only.
 - **`AgentDataContract.md`** — whose data an agent's work belongs to, what
   an agentProvider may do with it, and — the part to read first — exactly
   what a document like this one can and cannot deliver on its own.

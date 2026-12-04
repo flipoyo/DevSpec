@@ -26,9 +26,11 @@ co-signing it. §4 the pair rule: implementing a ticket takes a worker and
 an independent orchestrator, and why that split is the same one §1.3
 already draws for a version bump; §4.1 what a project must state, as
 orders, for the rule to bind, §4.2 how to gate it, and §4.3 how several
-workers implement one ticket in parallel, under one orchestrator, and §4.4
+workers implement one ticket in parallel, under one orchestrator, §4.4
 the boundary of an Operating Space: an agent never writes into another one,
-and `transfer ticket` is the one exception.
+and `transfer ticket` is the one exception, and §4.5 the integrity guard: a
+worker's working copy never enters a commit, checked by
+`scripts/tree_integrity.py`.
 
 **Who it is for.** Anyone — human or agent — finishing a change in a
 project that declares conformity to DevSpecs. A project's own `CLAUDE.md`
@@ -46,7 +48,8 @@ graph TD
     AC --> CL["§1 checklist shape"]
     AC --> CM["§2 commit-message rule"]
     AC --> AT["§3 attribution"]
-    AC --> PR["§4 pair rule<br/>§4.1 trigger and orders · §4.2 gate<br/>§4.3 parallel workers · §4.4 one Operating Space,<br/>transfer ticket"]
+    AC --> PR["§4 pair rule<br/>§4.1 trigger and orders · §4.2 gate<br/>§4.3 parallel workers · §4.4 one Operating Space,<br/>transfer ticket · §4.5 no working copy in a commit"]
+    PR -->|"§4.5, gated by"| TI["scripts/tree_integrity.py<br/>pre-commit hook · --rev in CI"]
     STYLE["DOCSTYLE.md"] -->|"the finishing-report bar,<br/>the same discipline applied to prose"| AC
 
     classDef here fill:#1565C0,color:#fff,stroke:#111,stroke-width:2px;
@@ -251,6 +254,9 @@ description of what implementing involves:
    session the owner talks to launches one worker per lane, in parallel,
    each isolated in its own working copy, and one orchestrator for the
    whole ticket. It never merges a lane the orchestrator has not passed.
+   It removes each lane's working copy once the lane is merged, and
+   delivers no commit message while `scripts/tree_integrity.py` refuses
+   the tree (§4.5).
 7. **One Operating Space.** Nobody, neither the lead nor a worker nor the
    orchestrator, writes outside the Operating Space it was launched in
    (§4.4). Work another Operating Space must do becomes a ticket in the
@@ -290,7 +296,7 @@ for each other anyway, and the merge undoes the time saved.
 
 | Role | Holds | Never |
 |---|---|---|
-| **Lead**, the session the owner talks to | Asks the owner's decisions (§4.1 step 2); launches the workers and the orchestrator; hands each worker its lane and the frozen interfaces; relays every defect to the worker that owns it; merges a lane once the orchestrator passes it | Writes a lane's code while that lane has a worker; scores; releases; records |
+| **Lead**, the session the owner talks to | Asks the owner's decisions (§4.1 step 2); launches the workers and the orchestrator; hands each worker its lane and the frozen interfaces; relays every defect to the worker that owns it; merges a lane once the orchestrator passes it, then removes that lane's working copy and branch (§4.5) | Writes a lane's code while that lane has a worker; scores; releases; records |
 | **Worker**, one per lane | Implements its lane, in its own isolated working copy (a branch or a worktree), on the files the lane owns; codes against a frozen interface with a stub when the lane it depends on is not merged yet | Touches another lane's files, the version files, the CHANGELOG's version heading, or the ticket; releases; records; scores |
 | **Orchestrator**, one for the ticket | Freezes the interfaces the lanes share, before any lane starts; quotes each lane on its own, then the merged whole at each gate; writes one record per lane; makes the release call (§1.3) once, for the merged whole; archives | Implements; is any of the workers |
 
@@ -309,8 +315,11 @@ for each other anyway, and the merge undoes the time saved.
 4. **Gate the whole.** When the lanes of a wave are passed, the lead merges
    them and the orchestrator quotes the merged result: the checks run once
    on it, the files several lanes add to are reconciled, and the release
-   call is made for the whole (§1.3), never per lane.
-5. **Close.** As §4.1 step 5, once, for the ticket.
+   call is made for the whole (§1.3), never per lane. Each merged lane's
+   working copy is removed before that quote, and the orchestrator runs
+   the integrity guard (§4.5) as one of the checks.
+5. **Close.** As §4.1 step 5, once, for the ticket, and only when the
+   integrity guard finds the tree clean.
 
 **Why one orchestrator, not one per lane.** The release call and the
 record are about what the ticket did to the project, and only the merged
@@ -388,3 +397,61 @@ time an agent writes in another Operating Space, and it is never part of an
    version of the sending project. No version bump, no commit, no push
    unless the owner asks: moving a ticket changes no command of either
    product.
+
+### 4.5 No working copy in a commit — the integrity guard
+
+**A worker's working copy never enters a commit.** Parallel workers (§4.3)
+each get their own copy of the repository. Some coding harnesses create it
+*inside* the project's own working tree (Claude Code's `isolation:
+"worktree"` writes it to `.claude/worktrees/agent-<id>`). Such a copy is a
+repository of its own: a commit tool that stages everything (`git add
+--all`) does not copy its files, it records a **gitlink**, a bare pointer to
+the commit the copy is on. That commit is usually a lane's local work that
+was never pushed, so the branch tip then names an object no clone can
+fetch, under a path every tool reads as a nested repository.
+
+**This happened** (ComplexGitSync, `HT-BETA`, 2026-12-03): two releases
+made with lanes carried seven such gitlinks, six of them to commits that
+existed on no remote. The status check reported no error, the orchestrator
+did not see them, and the owner had to remove them by hand. Every rule of
+§4.3 had been followed; none said where the copies were or that they had
+to go.
+
+**The rule, for every project that runs lanes.**
+
+1. **Ignore the harness's working-copy folder** in the project's
+   `.gitignore` (for Claude Code: `.claude/worktrees/`), in the change that
+   first runs lanes.
+2. **Remove each lane's working copy once it is merged**, and its branch:
+   `git worktree remove <path>`, then delete the branch. The lead does it
+   (§4.3), before the orchestrator quotes the merged whole.
+3. **Run the guard before delivering a commit message.** The lead and the
+   orchestrator run `scripts/tree_integrity.py` from the root of every
+   repository the change touched. It refuses a gitlink that `.gitmodules`
+   does not declare, an untracked repository inside the tree that `git add
+   --all` would turn into one, and a worktree left inside the tree. A
+   refusal is a blocking defect: no commit message is delivered while it
+   stands.
+4. **Install it as a hook.** `python3
+   .agent/.distant/dev-sync/scripts/tree_integrity.py --install-hook` writes
+   a `pre-commit` hook into the repository, so `git commit`, and every tool
+   that calls it, refuses the tree on its own. Hooks are not cloned: a
+   project's install or bootstrap instructions say to run it once per
+   clone. It never overwrites an existing hook; it prints the line to add.
+5. **Audit the tip in CI**, where a project has CI: `tree_integrity.py --rev
+   HEAD` checks a commit's tree alone and fails on the same gitlinks, so a
+   tip that slipped past a hook (`--no-verify`, a clone without the hook) is
+   still caught before it spreads.
+
+**Why a script, and not only a rule.** §4.2 already says it: a rule that
+costs nothing to break at the moment the work is handed over gets broken
+even when it is read. A gitlink is invisible in a diff summary and in a
+status line; only a check that looks for it finds it. The script lives in
+this shared repository so that every project that mounts it runs the same
+check, and a fix to it reaches all of them.
+
+**What a project states.** Its own session file names the harness's
+working-copy folder, says where the guard runs (the hook, its pre-commit
+checks, its CI), and adds it to the checks its orchestrator runs. A project
+that runs no lanes still installs the hook: a stray repository can enter a
+tree in other ways, such as a clone made in the wrong folder.
