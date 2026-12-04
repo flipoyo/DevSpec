@@ -4,3 +4,4 @@
 # inside a mounted copy of this repository by mistake.
 DevTickets/
 *_DevPlanTicket.md
+__pycache__/
